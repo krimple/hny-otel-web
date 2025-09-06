@@ -46,7 +46,7 @@ function initializeTracing(
         "@opentelemetry/instrumentation-user-interaction": {
           enabled: true,
           eventNames: ['click', 'submit']
-        }
+        },
       }),
     ],
     ...params,
