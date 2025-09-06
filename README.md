@@ -1,4 +1,59 @@
-# My minimal wrapper around Honeycomb's SDK
+# A minimal wrapper around Honeycomb's SDK
+
+Forked from https://github.com/jessitron/hny-otel-web to support our public website and other sites that can't use standard npm packaging (i.e. only load via scripts).
+
+## Instructions
+
+### Build
+
+```bash
+npm install
+npm run build
+npm run dist
+```
+
+### Install
+
+1. Copy the file `dist/hny.js` (for development) and `dist/hny.min.js` (for production) and embed in a public folder.
+
+2. Mount the script in your HTML document
+
+3. Initialize similar to the following:
+
+```html
+ <script>
+      window.Hny.initializeTracing({
+        debug: false,
+        apiKey: "your api key",
+        serviceName: "your www service name",
+        configDefaults: {
+          ignoreNetworkEvents: true,
+          propagateTraceHeaderCorsUrls: [
+              // put your header propagation rules here using regexp
+                  
+              // for testing, you can send your Traceparent / Tracestate headers
+              // in every outgoing request
+              /.*/g
+          ]
+        }
+      });
+    </script>
+```
+
+## Telemetry enabled by this library
+
+```text
+@opentelemetry/instrumentation@^0.203.0
+@opentelemetry/instrumentation-document-load@^0.48.0
+@opentelemetry/instrumentation-fetch@^0.203.0
+@opentelemetry/instrumentation-user-interaction@^0.48.1
+@opentelemetry/instrumentation-xml-http-request@^0.203.0
+@honeycombio/instrumentation-web-vitals@1.0.1
+```
+ 
+## Original documentation follows
+...
+## My minimal wrapper around Honeycomb's SDK
 
 Currently (November 2023), OpenTelemetry doesn't offer a single .js file that I can import in a script tag.
 
