@@ -17,92 +17,41 @@ function initializeTracing(
   }
   if (!params.apiKey) {
     throw new Error(
-      "Usage: initializeTracing({ apiKey: 'honeycomb api key', serviceName: 'name of this service' })"
+        "Usage: initializeTracing({ apiKey: 'honeycomb api key', serviceName: 'name of this service' })"
     );
   }
   if (!params.serviceName) {
     console.log(
-      "No service name provided to initializeTracing. Defaulting to unknown_service"
+        "No service name provided to initializeTracing. Defaulting to unknown_service"
     );
     params.serviceName = "unknown_service";
   }
-
-  function addContentLengthToSpan(span, resource) {
-    // this works for document-load.
-    const encodedLength = resource.encodedBodySize;
-
-    if (encodedLength !== undefined) {
-      span.setAttribute("http.request_content_length", encodedLength); // SEMATTRS_HTTP_REQUEST_CONTENT_LENGTH
-    }
-
-    const decodedLength = resource.decodedBodySize;
-
-    if (decodedLength !== undefined && encodedLength !== decodedLength) {
-      span.setAttribute(
-        "http.response_content_length_uncompressed", //SEMATTRS_HTTP_RESPONSE_CONTENT_LENGTH_UNCOMPRESSED,
-        decodedLength
-      );
+  if (!params.configDefaults) {
+    params.configDefaults = {
+       ignoreNetworkEvents: true,
+       propagateTraceHeaderCorsUrls: [ /.+/g ]
     }
   }
 
-  const configDefaults = {
-    ignoreNetworkEvents: true,
-    // propagateTraceHeaderCorsUrls: [
-    // /.+/g, // Regex to match your backend URLs. Update to the domains you wish to include.
-    // ]
-  };
-
   const sdk = new HoneycombWebSDK({
-    // endpoint: "https://api.eu1.honeycomb.io/v1/traces", // Send to EU instance of Honeycomb. Defaults to sending to US instance.
     localVisualizations: params.debug,
     instrumentations: [
       getWebAutoInstrumentations({
         // Loads custom configuration for xml-http-request instrumentation.
-        "@opentelemetry/instrumentation-xml-http-request": configDefaults,
-        "@opentelemetry/instrumentation-fetch": configDefaults,
+        "@opentelemetry/instrumentation-xml-http-request": params.configDefaults,
+        "@opentelemetry/instrumentation-fetch": params.configDefaults,
         "@opentelemetry/instrumentation-document-load": {
-          applyCustomAttributesOnSpan: {
-            resourceFetch: addContentLengthToSpan,
-          },
-          ...configDefaults,
+          ...params.configDefaults,
+        },
+        "@opentelemetry/instrumentation-user-interaction": {
+          enabled: true,
+          eventNames: ['click', 'submit']
         },
       }),
     ],
     ...params,
   });
   sdk.start();
-
-  if (params.debug) {
-    sendTestSpan();
-  }
-
-  if (params.provideOneLinkToHoneycomb) {
-    const tracesEndpoint = params.endpoint || "https://api.honeycomb.io";
-    const apiOrigin = new URL(tracesEndpoint).origin;
-    const authEndpoint = apiOrigin + "/1/auth";
-    const uiOrigin = apiOrigin.replace("api", "ui");
-    const datasetSlug = params.serviceName || "unknown_service";
-    fetch(authEndpoint, { headers: { "X-Honeycomb-Team": params.apiKey } })
-      .then((result) => result.json())
-      .then((data) => {
-        const datasetQueryUrl = `${uiOrigin}/${data.team.slug}/environments/${data.environment.slug}/datasets/${datasetSlug}`;
-        console.log(`Query your traces: ${datasetQueryUrl}`);
-      });
-  }
-
-  // TODO: Can i get parcel to import a json file?
-  console.log(
-    `Hny-otel-web tracing initialized, ${MY_VERSION} at last update of this message`
-  );
-}
-
-function sendTestSpan() {
-  const span = getTracer({
-    name: "hny-otel-web test",
-    version: MY_VERSION,
-  }).startSpan("test span");
-  console.log("Sending test span", span.spanContext());
-  span.end();
 }
 
 function activeSpanContext() {
